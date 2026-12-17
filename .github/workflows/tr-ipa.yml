@@ -111,6 +111,8 @@ jobs:
             echo "org.gradle.parallel=false"
             echo "org.gradle.workers.max=1"
             echo "kotlin.native.disableCompilerDaemon=true"
+            # Same Kotlin/Native phase skips as upstream's iOS builds; the full optimizer runs out of heap.
+            echo "nuvio.ios.releaseDisablePhases=DevirtualizationAnalysis,Devirtualization,RemoveRedundantCallsToStaticInitializersPhase"
           } >> "${gradle_user_home}/gradle.properties"
 
       - name: Prepare iOS dependencies
