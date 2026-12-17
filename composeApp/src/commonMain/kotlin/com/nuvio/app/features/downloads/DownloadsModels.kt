@@ -1,11 +1,13 @@
 package com.nuvio.app.features.downloads
 
+import com.nuvio.app.features.streams.StreamAutoPlaySource
 import com.nuvio.app.features.player.SubtitleAddonRequest
 import com.nuvio.app.features.streams.StreamSubtitle
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.downloads_enqueue_missing_url
+import nuvio.composeapp.generated.resources.downloads_enqueue_p2p_disabled
 import nuvio.composeapp.generated.resources.downloads_enqueue_replaced
 import nuvio.composeapp.generated.resources.downloads_enqueue_queued
 import nuvio.composeapp.generated.resources.downloads_enqueue_started
@@ -58,6 +60,34 @@ enum class DownloadConcurrencyLimit(
 }
 
 @Serializable
+data class SmartDownloadsSettings(
+    val enabled: Boolean = false,
+    val autoDeleteWatched: Boolean = false,
+    val autoDownloadNext: Boolean = false,
+    val autoDownloadTriggerPercent: Int = DEFAULT_TRIGGER_PERCENT,
+    val sourceScope: StreamAutoPlaySource = StreamAutoPlaySource.ALL_SOURCES,
+    val selectedAddons: Set<String> = emptySet(),
+    val selectedPlugins: Set<String> = emptySet(),
+) {
+    val searchesAllSources: Boolean
+        get() = sourceScope == StreamAutoPlaySource.ALL_SOURCES && selectedAddons.isEmpty() && selectedPlugins.isEmpty()
+
+    val isEnabled: Boolean
+        get() = autoDeleteWatched || autoDownloadNext
+
+    companion object {
+        const val START_TRIGGER_PERCENT = 5
+        const val DEFAULT_TRIGGER_PERCENT = 25
+        val TRIGGER_PERCENT_OPTIONS: List<Int> = listOf(5, 10, 25, 50, 75, 90)
+
+        fun normalizeTriggerPercent(percent: Int): Int {
+            if (percent in TRIGGER_PERCENT_OPTIONS) return percent
+            return TRIGGER_PERCENT_OPTIONS.minByOrNull { kotlin.math.abs(it - percent) } ?: DEFAULT_TRIGGER_PERCENT
+        }
+    }
+}
+
+@Serializable
 data class DownloadItem(
     val id: String,
     val contentType: String,
@@ -76,9 +106,11 @@ data class DownloadItem(
     val streamSubtitle: String? = null,
     val providerName: String,
     val providerAddonId: String? = null,
+    val bingeGroup: String? = null,
     val sourceUrl: String,
     val sourceHeaders: Map<String, String> = emptyMap(),
     val sourceResponseHeaders: Map<String, String> = emptyMap(),
+    val torrentSource: DownloadTorrentSource? = null,
     val subtitleRequests: List<SubtitleAddonRequest> = emptyList(),
     val sourceSubtitles: List<StreamSubtitle> = emptyList(),
     val localFileUri: String? = null,
@@ -135,12 +167,21 @@ data class DownloadsUiState(
         get() = items.filter { it.status == DownloadStatus.Completed }
 }
 
+@Serializable
+data class DownloadTorrentSource(
+    val infoHash: String,
+    val fileIdx: Int? = null,
+    val filename: String? = null,
+    val trackers: List<String> = emptyList(),
+)
+
 enum class DownloadEnqueueResult {
     Started,
     Replaced,
     Queued,
     MissingUrl,
-    UnsupportedFormat;
+    UnsupportedFormat,
+    P2pDisabled;
 
     val isSuccess: Boolean
         get() = this == Started || this == Replaced || this == Queued
@@ -152,6 +193,7 @@ enum class DownloadEnqueueResult {
             Queued -> getString(Res.string.downloads_enqueue_queued)
             MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
             UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
         }
     }
 }

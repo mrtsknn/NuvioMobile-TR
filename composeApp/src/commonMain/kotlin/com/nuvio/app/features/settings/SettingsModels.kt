@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LiveTv
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VideoSettings
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -217,6 +219,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.Watch,
         parentPage = MediaServers,
     ),
+    Catalogs(
+        titleRes = Res.string.compose_settings_page_catalogs,
+        category = SettingsCategory.Watch,
+        parentPage = ContentDiscovery,
+    ),
     Homescreen(
         titleRes = Res.string.compose_settings_page_homescreen,
         category = SettingsCategory.Look,
@@ -262,6 +269,31 @@ internal enum class SettingsPage(
         category = SettingsCategory.Services,
         parentPage = Integrations,
     ),
+    WebDav(
+        titleRes = Res.string.compose_settings_page_webdav,
+        category = SettingsCategory.Services,
+        parentPage = Integrations,
+    ),
+    Usenet(
+        titleRes = Res.string.compose_settings_page_usenet,
+        category = SettingsCategory.Services,
+        parentPage = Integrations,
+    ),
+    UsenetSorting(
+        titleRes = Res.string.compose_settings_page_usenet_sorting,
+        category = SettingsCategory.Watch,
+        parentPage = Usenet,
+    ),
+    UsenetDiagnostics(
+        titleRes = Res.string.compose_settings_page_usenet_diagnostics,
+        category = SettingsCategory.Watch,
+        parentPage = Usenet,
+    ),
+    UsenetStats(
+        titleRes = Res.string.compose_settings_page_usenet_stats,
+        category = SettingsCategory.Watch,
+        parentPage = Usenet,
+    ),
     TraktAuthentication(
         titleRes = Res.string.compose_settings_page_tracking,
         category = SettingsCategory.Services,
@@ -301,6 +333,11 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Plugins -> Icons.Default.Power
         SettingsPage.MediaServers -> Icons.Default.Dns
         SettingsPage.MediaServer -> Icons.Default.Dns
+        SettingsPage.Catalogs -> Icons.Default.ViewModule
+        SettingsPage.Usenet -> Icons.Default.Dns
+        SettingsPage.UsenetSorting -> Icons.Default.Dns
+        SettingsPage.UsenetDiagnostics -> Icons.Default.Dns
+        SettingsPage.UsenetStats -> Icons.Default.Dns
         SettingsPage.Homescreen -> Icons.Default.Dashboard
         SettingsPage.MetaScreen -> Icons.Default.Description
         SettingsPage.Integrations -> Icons.Default.Link
@@ -324,5 +361,6 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Downloads -> Icons.Default.Download
         SettingsPage.Omdb -> Icons.Default.Link
         SettingsPage.LiveTv -> Icons.Default.LiveTv
+        SettingsPage.WebDav -> Icons.Default.FolderShared
         SettingsPage.DiscordRpc -> Icons.Default.Link
     }

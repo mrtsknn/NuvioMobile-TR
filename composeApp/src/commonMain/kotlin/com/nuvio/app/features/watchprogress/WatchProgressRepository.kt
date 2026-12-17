@@ -1,5 +1,7 @@
 package com.nuvio.app.features.watchprogress
 
+import com.nuvio.app.core.memory.PlaybackActivity
+import com.nuvio.app.features.watching.sync.isNuvioSyncEligible
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
@@ -11,6 +13,7 @@ import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.player.PlayerPlaybackSnapshot
+import com.nuvio.app.features.profiles.ProfilePreload
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.ServerItemRef
 import com.nuvio.app.features.tracking.TrackingProgressProvider
@@ -18,10 +21,12 @@ import com.nuvio.app.features.tracking.TrackingProgressSnapshot
 import com.nuvio.app.features.tracking.TrackingProviderId
 import com.nuvio.app.features.tracking.TrackingProviderRegistry
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
+import com.nuvio.app.features.tracking.localCompletionThresholdFor
 import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.tracking.effectiveWatchProgressSource
 import com.nuvio.app.features.tracking.providerId
 import com.nuvio.app.features.watching.application.WatchingActions
+import com.nuvio.app.features.watching.domain.completionFractionFor
 import com.nuvio.app.features.watching.sync.ProgressDeltaEvent
 import com.nuvio.app.features.watching.sync.ProgressSyncRecord
 import com.nuvio.app.features.watching.sync.ProgressSyncAdapter
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.sync.Mutex
@@ -271,6 +277,7 @@ object WatchProgressRepository {
     private var persistSequence = 0L
     private var persistedSequence = 0L
     private val pendingPersists = mutableMapOf<Int, PendingWatchProgressPayload>()
+    private val payloadPreload = ProfilePreload<StoredWatchProgressPayload>()
     private val providerMetadataOverlay = ProviderProgressMetadataOverlay()
     private val nuvioPullMutex = Mutex()
     private var lastSuccessfulPushEpochMs = 0L
@@ -318,7 +325,14 @@ object WatchProgressRepository {
         }
     }
 
+    suspend fun preload(profileId: Int) {
+        if (synchronized(persistLock) { pendingPersists[profileId] } != null) return
+        val payload = withContext(Dispatchers.Default) { readStoredPayload(profileId) } ?: return
+        payloadPreload.put(profileId, payload)
+    }
+
     fun onProfileChanged(profileId: Int) {
+        val preloaded = payloadPreload.take(profileId)
         if (profileId == currentProfileId && hasLoaded) return
         updateActiveSource(
             effectiveWatchProgressSource(
@@ -326,7 +340,7 @@ object WatchProgressRepository {
                 isProviderAuthenticated = ::isProgressProviderAvailable,
             ),
         )
-        loadFromDisk(profileId)
+        loadFromDisk(profileId, preloaded)
         TrackingProviderRegistry.progressProviders().forEach(TrackingProgressProvider::onProfileChanged)
     }
 
@@ -360,7 +374,12 @@ object WatchProgressRepository {
         _uiState.value = WatchProgressUiState()
     }
 
-    private fun loadFromDisk(profileId: Int) {
+    private fun readStoredPayload(profileId: Int): StoredWatchProgressPayload? =
+        WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let(WatchProgressCodec::decodePayload)
+
+    private fun loadFromDisk(profileId: Int, preloaded: StoredWatchProgressPayload? = null) {
         cancelMetadataResolution(resetProviderHistory = true)
         currentProfileId = profileId
         profileGeneration += 1L
@@ -371,7 +390,7 @@ object WatchProgressRepository {
         clearMetadataEnrichmentAttempts()
 
         val pending = synchronized(persistLock) { pendingPersists[profileId] }
-        val payload = WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
+        val storedPayload = if (pending == null) preloaded ?: readStoredPayload(profileId) else null
         if (pending != null) {
             // A persist is still in flight: its snapshot is newer than the stored file.
             lastSuccessfulPushEpochMs = pending.lastSuccessfulPushEpochMs
@@ -379,8 +398,7 @@ object WatchProgressRepository {
             deltaInitialized = pending.deltaInitialized
             replaceLocalEntries(pending.entries)
             replaceDirtyProgressKeys(pending.dirtyProgressKeys)
-        } else if (payload.isNotEmpty()) {
-            val storedPayload = WatchProgressCodec.decodePayload(payload)
+        } else if (storedPayload != null) {
             lastSuccessfulPushEpochMs = storedPayload.lastSuccessfulPushEpochMs
             deltaCursorEventId = storedPayload.deltaCursorEventId
             deltaInitialized = storedPayload.deltaInitialized
@@ -536,6 +554,22 @@ object WatchProgressRepository {
             log.e(error) { "Failed to refresh ${provider.providerId.storageId} watch progress" }
             false
         }
+    }
+
+    /*
+     * Only the active source has a say: with the app's own progress as the source the local bar stays
+     * the one this device decides by, whatever the connected trackers count. A source that cannot
+     * name its bar leaves the local one in place rather than failing the progress save.
+     */
+    private fun sourceCompletionThreshold(contentEndPercent: Double?): Double? {
+        val provider = activeProgressProvider() ?: return null
+        val sourcePercent = try {
+            provider.completionThresholdPercent(contentEndPercent)
+        } catch (error: Throwable) {
+            log.w(error) { "${provider.providerId.storageId} completion threshold unavailable" }
+            null
+        }
+        return localCompletionThresholdFor(sourcePercent)
     }
 
     private fun activeProgressProvider(): TrackingProgressProvider? =
@@ -1140,6 +1174,7 @@ object WatchProgressRepository {
         key: WatchProgressMetadataKey,
         entries: List<WatchProgressEntry>,
     ): RemoteMetadataResolutionResult {
+        PlaybackActivity.awaitIdle()
         var meta: MetaDetails? = null
         for (attempt in 1..WATCH_PROGRESS_METADATA_FETCH_ATTEMPTS) {
             if (attempt > 1) {
@@ -1167,18 +1202,32 @@ object WatchProgressRepository {
         session: WatchProgressPlaybackSession,
         snapshot: PlayerPlaybackSnapshot,
         syncRemote: Boolean = true,
+        contentEndPercent: Double? = null,
     ) {
         ensureLoaded()
-        upsert(session = session, snapshot = snapshot, persist = true, syncRemote = syncRemote)
+        upsert(
+            session = session,
+            snapshot = snapshot,
+            persist = true,
+            syncRemote = syncRemote,
+            contentEndPercent = contentEndPercent,
+        )
     }
 
     fun flushPlaybackProgress(
         session: WatchProgressPlaybackSession,
         snapshot: PlayerPlaybackSnapshot,
         syncRemote: Boolean = true,
+        contentEndPercent: Double? = null,
     ) {
         ensureLoaded()
-        upsert(session = session, snapshot = snapshot, persist = true, syncRemote = syncRemote)
+        upsert(
+            session = session,
+            snapshot = snapshot,
+            persist = true,
+            syncRemote = syncRemote,
+            contentEndPercent = contentEndPercent,
+        )
     }
 
     fun applyExternalProgress(entries: List<WatchProgressEntry>) {
@@ -1218,6 +1267,7 @@ object WatchProgressRepository {
             if (locallyRemovedEntries.isNotEmpty()) persist()
             publish()
             if (entriesToRemove.isNotEmpty()) {
+                pushDeleteToServer(entriesToRemove)
                 syncScope.launch {
                     removeProviderProgress(provider, entriesToRemove, "clear playback progress")
                 }
@@ -1261,6 +1311,7 @@ object WatchProgressRepository {
             provider.applyOptimisticRemoval(entriesToRemove)
             if (locallyRemovedEntries.isNotEmpty()) persist()
             publish()
+            pushDeleteToServer(entriesToRemove)
             syncScope.launch {
                 removeProviderProgress(provider, entriesToRemove, "remove playback progress")
             }
@@ -1324,16 +1375,24 @@ object WatchProgressRepository {
         snapshot: PlayerPlaybackSnapshot,
         persist: Boolean,
         syncRemote: Boolean,
+        contentEndPercent: Double? = null,
     ) {
         if (session.isLiveTvSession()) return
 
         val targetProfileId = session.profileId
         val positionMs = snapshot.positionMs.coerceAtLeast(0L)
         val durationMs = snapshot.durationMs.coerceAtLeast(0L)
+        // The credits marker says where the content really ends, and the tracker reads the same number
+        // for the same release, so the local state cannot call a playback finished before it.
+        val completionFraction = listOfNotNull(
+            completionFractionFor(contentEndPercent),
+            if (snapshot.isEnded) null else sourceCompletionThreshold(contentEndPercent),
+        ).maxOrNull()
         val isCompleted = isWatchProgressComplete(
             positionMs = positionMs,
             durationMs = durationMs,
             isEnded = snapshot.isEnded,
+            completionFraction = completionFraction,
         )
         if (!isCompleted && !shouldStoreWatchProgress(positionMs = positionMs, durationMs = durationMs)) {
             return
@@ -1368,6 +1427,7 @@ object WatchProgressRepository {
             pauseDescription = session.pauseDescription,
             lastSourceUrl = session.lastSourceUrl,
             isCompleted = isCompleted,
+            completionFraction = completionFraction?.toFloat(),
         ).normalizedCompletion()
 
         if (targetProfileId != currentProfileId || ProfileRepository.activeProfileId != targetProfileId) {
@@ -1410,6 +1470,13 @@ object WatchProgressRepository {
 
         if (entry.parentMetaType.equals("series", ignoreCase = true)) {
             ContinueWatchingPreferencesRepository.removeDismissedNextUpKeysForContent(entry.parentMetaId)
+        }
+
+        if (syncRemote && progressProvider == null && entry.isCompleted && entry.durationMs <= 0L) {
+            // No duration to sync (MX Player completion): record it like "Mark as watched".
+            clearProgress(videoId = entry.videoId, parentMetaId = entry.parentMetaId)
+            WatchingActions.onProgressEntryUpdated(entry)
+            return
         }
 
         upsertLocalEntry(entry)
@@ -1477,6 +1544,7 @@ object WatchProgressRepository {
 
     private fun pushScrobbleToServer(entry: WatchProgressEntry, profileId: Int) {
         if (ServerItemRef.isServerId(entry.parentMetaId)) return
+        if (!entry.isNuvioSyncEligible()) return
         val operationGeneration = profileGeneration.takeIf { profileId == currentProfileId }
         accountScopeSnapshot().launch {
             runCatching {
@@ -1493,8 +1561,7 @@ object WatchProgressRepository {
     }
 
     private fun pushDeleteToServer(entries: Collection<WatchProgressEntry>) {
-        if (activeSource.providerId != null) return
-        val entries = entries.filterNot { ServerItemRef.isServerId(it.parentMetaId) }
+        val entries = entries.filter { !ServerItemRef.isServerId(it.parentMetaId) && it.isNuvioSyncEligible() }
         val profileId = currentProfileId
         accountScopeSnapshot().launch {
             runCatching {
@@ -1824,6 +1891,8 @@ object WatchProgressRepository {
     fun isDroppedShow(contentId: String): Boolean {
         return activeProgressProvider()?.isHiddenFromProgress(contentId) == true
     }
+
+    fun showIdSiblings(): Map<String, Set<String>> = activeProgressProvider()?.showIdSiblings().orEmpty()
 
     fun activeProviderOwnsCompletedHistoryProjection(): Boolean =
         activeProgressProvider()?.ownsCompletedHistoryProjection == true

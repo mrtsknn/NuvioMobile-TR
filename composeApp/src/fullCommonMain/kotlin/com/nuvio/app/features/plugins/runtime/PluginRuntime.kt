@@ -14,6 +14,12 @@ import com.nuvio.app.features.plugins.runtime.network.FetchBridge
 import com.nuvio.app.features.plugins.runtime.network.UrlBridge
 import com.nuvio.app.features.plugins.runtime.wasm.WasmBridge
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -27,6 +33,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import com.nuvio.app.features.streams.toStreamClearKeys
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.generic_unknown
 import org.jetbrains.compose.resources.getString
@@ -37,10 +44,11 @@ internal const val PLUGIN_TIMEOUT_MS = 60_000L
  * Budget for one provider while the streams screen is open. Working sites answer within a few
  * seconds; a slower one only holds a worker that queued providers are waiting for.
  */
-internal const val PLUGIN_STREAM_TIMEOUT_MS = 20_000L
+internal const val PLUGIN_SCRAPE_TIMEOUT_MS = 20_000L
 
 internal object PluginRuntime {
     private val json = Json { ignoreUnknownKeys = true }
+    private val detachedScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun setSearchPaused(paused: Boolean) = Unit
 
@@ -65,20 +73,27 @@ internal object PluginRuntime {
                 "settingsKeys=${scraperSettingsMap.keys.sorted().joinToString(",").ifBlank { "none" }}",
         )
 
-        runCatching {
-            withTimeout(PLUGIN_STREAM_TIMEOUT_MS) {
-                val rawResult = executePluginInternal(
-                    code = code,
-                    scraperId = scraperId,
-                    scraperSettings = scraperSettingsMap,
-                    callCode = streamsCallCode(tmdbId, mediaType, season, episode, contentUrl),
+        val deadline = TimeSource.Monotonic.markNow() + PLUGIN_SCRAPE_TIMEOUT_MS.milliseconds
+        val run = detachedScope.async {
+            val rawResult = executePluginInternal(
+                code = code,
+                scraperId = scraperId,
+                scraperSettings = scraperSettingsMap,
+                callCode = streamsCallCode(tmdbId, mediaType, season, episode, contentUrl),
+                deadline = deadline,
+            )
+            parseJsonResults(rawResult).also { parsedResults ->
+                InAppLogger.debug(
+                    "Plugins/Runtime",
+                    "Parsed scraper=$scraperId rawLength=${rawResult.length} results=${parsedResults.size}",
                 )
-                parseJsonResults(rawResult).also { parsedResults ->
-                    InAppLogger.debug(
-                        "Plugins/Runtime",
-                        "Parsed scraper=$scraperId rawLength=${rawResult.length} results=${parsedResults.size}",
-                    )
-                }
+            }
+        }
+        runCatching {
+            try {
+                withTimeout(PLUGIN_SCRAPE_TIMEOUT_MS) { run.await() }
+            } finally {
+                run.cancel()
             }
         }.onSuccess { results ->
             InAppLogger.info("Plugins/Runtime", "Completed scraper=$scraperId results=${results.size}")
@@ -238,6 +253,7 @@ internal object PluginRuntime {
         scraperSettings: Map<String, JsonElement>,
         callCode: String,
         callArgsJson: String = "{}",
+        deadline: TimeMark? = null,
     ): String {
         val jsRuntime = JsRuntime()
         val deferred = CompletableDeferred<String>()
@@ -252,7 +268,7 @@ internal object PluginRuntime {
                     onResult = { deferred.complete(it) },
                 ),
             )
-            addModule(FetchBridge())
+            addModule(FetchBridge(deadline))
             addModule(UrlBridge())
             addModule(CryptoBridge())
             addModule(WasmBridge())
@@ -347,6 +363,7 @@ internal object PluginRuntime {
                     infoHash = item.stringOrNull("infoHash"),
                     headers = headers,
                     subtitles = subtitles,
+                    clearKeys = (item["behaviorHints"] as? JsonObject)?.get("clearKeys").toStreamClearKeys(),
                 )
             }.filter { it.url.isNotBlank() }
         }.getOrElse { emptyList() }

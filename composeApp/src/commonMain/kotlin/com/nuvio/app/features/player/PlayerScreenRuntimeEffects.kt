@@ -21,14 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.nuvio.app.features.addons.AddonPlayerAction
 import com.nuvio.app.features.details.MetaDetailsRepository
+import com.nuvio.app.features.downloads.SmartDownloadsManager
 import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.p2p.P2pStreamRequest
 import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
-import com.nuvio.app.features.player.skip.SkipIntroRepository
 import com.nuvio.app.features.player.skip.SkipInterval
+import com.nuvio.app.features.player.skip.SkipIntroRepository
 import com.nuvio.app.features.player.skip.segmentCategory
 import com.nuvio.app.features.player.skip.shouldAutoSkip
 import com.nuvio.app.features.player.skip.internalSkipAction
@@ -42,6 +43,7 @@ import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.hasLikelyExpiringPlaybackCredentials
 import com.nuvio.app.features.tracking.TrackingScrobbleAction
+import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.features.watching.application.WatchingState
@@ -71,7 +73,7 @@ private data class PlayerSnapshotSignals(
  * treated as "not offline" so we never suppress work we are not sure about.
  */
 internal fun isNetworkOffline(): Boolean =
-    NetworkStatusRepository.uiState.value.isOfflineLike
+    NetworkStatusRepository.uiState.value.condition == NetworkCondition.NoInternet
 
 @Composable
 private fun rememberNetworkCondition(): NetworkCondition {
@@ -254,13 +256,15 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     BindAudioDelayEffects()
     BindAudioAmplificationEffects()
+    BindNightModeEffects()
 
     LaunchedEffect(selectedAddonSubtitleId, useCustomSubtitles, activeSourceUrl) {
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
     }
 
-    LaunchedEffect(playerController, subtitleStyle) {
-        playerController?.applySubtitleStyle(subtitleStyle)
+    val activeStyle = activeSubtitleStyle
+    LaunchedEffect(playerController, activeStyle) {
+        playerController?.applySubtitleStyle(activeStyle)
     }
 
     // iOS recognises hardware keys in the mpv view controller, because its UIKit view can hold
@@ -399,6 +403,8 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
             return@LaunchedEffect
         }
         if (trackPreferenceRestoreApplied && preferredAudioSelectionApplied && preferredSubtitleSelectionApplied) {
+            // Addon subtitles usually arrive after the first selection pass; one of them may rank higher.
+            if (addonSubtitles.isNotEmpty() && !isLoadingAddonSubtitles) refreshTracks()
             return@LaunchedEffect
         }
 
@@ -477,7 +483,36 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     DisposableEffect(activeSourceUrl) {
         val effectSourceUrl = activeSourceUrl
-        onDispose { ServerPlayback.stop(effectSourceUrl) }
+        onDispose {
+            ServerPlayback.stop(effectSourceUrl)
+            // Only the session that still plays this URL is closed; a newer one keeps playing.
+            UsenetPlayback.release(effectSourceUrl)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        SmartDownloadsManager.onPlayerEntered(
+            sourceUrl = activeSourceUrl,
+            parentMetaId = playbackSession.parentMetaId,
+            season = activeSeasonNumber,
+            episode = activeEpisodeNumber,
+            videoId = playbackSession.videoId,
+        )
+        PlayerStreamsRepository.pauseSearchForPlayback()
+        onDispose {
+            SmartDownloadsManager.scheduleExitFlush()
+            args.launchId?.let { launchId ->
+                PlayerLaunchStore.update(launchId) { currentLaunch(it) }
+                // The player is gone: release the launch payload once the restore window has
+                // passed (a configuration change recreates the composition and the player
+                // re-reads its launch from the store).
+                PlayerLaunchStore.markExited(launchId)
+            }
+            playerController?.clearNowPlayingInfo()
+            P2pStreamingEngine.shutdown()
+            cancelNextEpisodePreload()
+            PlayerStreamsRepository.clearAll()
+        }
     }
 
     DisposableEffect(playbackSession.videoId, activeSourceUrl, activeSourceAudioUrl) {
@@ -491,24 +526,9 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
                 activeSourceAudioUrl == effectSourceAudioUrl
             ) {
                 flushWatchProgress()
+            } else if (playbackSession.videoId != effectVideoId) {
+                SmartDownloadsManager.flushPendingWatchedDeletions()
             }
-        }
-    }
-
-    DisposableEffect(Unit) {
-        PlayerStreamsRepository.pauseSearchForPlayback()
-        onDispose {
-            args.launchId?.let { launchId ->
-                PlayerLaunchStore.update(launchId) { currentLaunch(it) }
-                // The player is gone: release the launch payload once the restore window has
-                // passed (a configuration change recreates the composition and the player
-                // re-reads its launch from the store).
-                PlayerLaunchStore.markExited(launchId)
-            }
-            playerController?.clearNowPlayingInfo()
-            P2pStreamingEngine.shutdown()
-            cancelNextEpisodePreload()
-            PlayerStreamsRepository.clearAll()
         }
     }
 }
@@ -543,6 +563,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isLoading,
         showParentalGuide,
         showSpeedPanel,
+        showToolbarCustomizer,
         errorMessage,
     ) {
         if (
@@ -553,6 +574,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
             playbackSnapshot.isLoading ||
             showParentalGuide ||
             showSpeedPanel ||
+            showToolbarCustomizer ||
             errorMessage != null
         ) {
             return@LaunchedEffect
@@ -573,9 +595,12 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isLoading,
         snapshotSignals.durationMs,
         errorMessage,
+        stillWatchingCountdown != null,
     ) {
         pausedOverlayVisible = false
-        if (!playerSettingsUiState.pauseOverlayEnabled || playbackSnapshot.isPlaying || playbackSnapshot.isLoading || playbackSnapshot.durationMs <= 0L || errorMessage != null) {
+        if (!playerSettingsUiState.pauseOverlayEnabled || playbackSnapshot.isPlaying || playbackSnapshot.isLoading || playbackSnapshot.durationMs <= 0L || errorMessage != null ||
+            stillWatchingCountdown != null
+        ) {
             return@LaunchedEffect
         }
         delay(5000)
@@ -600,7 +625,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
             isEnded = playbackSnapshot.isEnded,
         )
         if (playbackSnapshot.isEnded) {
-            flushWatchProgress(TrackingScrobbleAction.STOP)
+            flushWatchProgress(TrackingScrobbleAction.STOP, completionPercent = 100f)
             previousIsPlaying = false
             pendingSeekScrobbleRestart = false
             return@LaunchedEffect
@@ -686,6 +711,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.skipIntroEnabled, networkCondition,
     ) {
         skipIntervals = emptyList()
+        contentEndIntervals = emptyList()
         apiSkipIntervals = emptyList()
         clearChapterSkipState()
         autoSkippedIntervals.clear()
@@ -699,8 +725,17 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         val season = activeSeasonNumber
         val episode = activeEpisodeNumber
         val vid = activeVideoId
+        val isMovie = (contentType ?: parentMetaType).equals("movie", ignoreCase = true)
+
+        // The credits marker is resolved whether or not the skip buttons are on, because it also tells
+        // the tracker where the content ends. The repository caches the answer, so with skipping on
+        // this is the request the skip button makes anyway, not a second one.
+        launch {
+            contentEndIntervals = resolveCreditsMarkerIntervals(isMovie = isMovie, vid = vid)
+        }
+
         if (!playerSettingsUiState.skipIntroEnabled) return@LaunchedEffect
-        if ((contentType ?: parentMetaType).equals("movie", ignoreCase = true)) {
+        if (isMovie) {
             val api = SkipIntroRepository.getMovieSkipIntervals(parentMetaId, vid)
             apiSkipIntervals = api
             recomputeMergedSkipIntervals()
@@ -917,11 +952,23 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         }
         if (shouldShow && !showNextEpisodeCard) {
             showNextEpisodeCard = true
-            if (playerSettingsUiState.streamAutoPlayNextEpisodeEnabled && nextEpisodeInfo?.hasAired == true && !isPartyControlLocked) {
-                playNextEpisode(automatic = true)
+            val autoPlayNextEpisode = playerSettingsUiState.streamAutoPlayNextEpisodeEnabled
+            val nextEpisodeHasAired = nextEpisodeInfo?.hasAired == true
+            when {
+                // Only the party host advances episodes, so guests get neither autoplay nor the prompt.
+                isPartyControlLocked -> Unit
+                shouldEnterStillWatchingPrompt(
+                    stillWatchingEnabled = playerSettingsUiState.stillWatchingEnabled,
+                    autoPlayNextEpisodeEnabled = autoPlayNextEpisode,
+                    nextEpisodeHasAired = nextEpisodeHasAired,
+                    consecutiveAutoPlayCount = consecutiveAutoPlayCount,
+                    threshold = playerSettingsUiState.stillWatchingEpisodeThreshold,
+                ) -> enterStillWatchingPrompt()
+                autoPlayNextEpisode && nextEpisodeHasAired -> playNextEpisode(automatic = true)
             }
-        } else if (!shouldShow) {
+        } else if (!shouldShow && (stillWatchingCountdown == null || nextEpisodeInfo == null)) {
             showNextEpisodeCard = false
+            cancelStillWatchingPrompt()
         }
     }
 
@@ -966,6 +1013,61 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         }
         movieRecommendationStage = stage
         showMovieRecommendationCard = stage > movieRecommendationDismissedStage
+    }
+
+    LaunchedEffect(stillWatchingCountdown != null, playbackSnapshot.isPlaying) {
+        onStillWatchingPlaybackChanged(playbackSnapshot.isPlaying)
+    }
+}
+
+/**
+ * Resolves the credits marker of the current item for the tracker, without regard for the skip
+ * buttons: a playback that reached the credits is over, whatever the skip settings say. The repository
+ * caches the answer, so with skipping on this is the same request the skip button makes, not a second
+ * one.
+ */
+private suspend fun PlayerScreenRuntime.resolveCreditsMarkerIntervals(
+    isMovie: Boolean,
+    vid: String?,
+): List<SkipInterval> {
+    if (isMovie) {
+        return SkipIntroRepository.getMovieSkipIntervals(
+            contentId = parentMetaId,
+            videoId = vid,
+            requireSkipIntroEnabled = false,
+        )
+    }
+    val season = activeSeasonNumber
+    val episode = activeEpisodeNumber
+    if (season == null || episode == null || vid == null) return emptyList()
+    val imdbFromContent = parentMetaId.takeIf { it.startsWith("tt") }
+        ?: (metaUiState.meta ?: playerMeta)
+            ?.takeIf { it.id == parentMetaId }
+            ?.imdbId
+            ?.takeIf { it.startsWith("tt") }
+    return when {
+        vid.startsWith("mal:") -> SkipIntroRepository.getSkipIntervalsForMal(
+            malId = vid.removePrefix("mal:").substringBefore(':'),
+            episode = episode,
+            requireSkipIntroEnabled = false,
+            imdbId = imdbFromContent,
+            imdbSeason = season,
+            imdbEpisode = episode,
+        )
+        vid.startsWith("kitsu:") -> SkipIntroRepository.getSkipIntervalsForKitsu(
+            kitsuId = vid.removePrefix("kitsu:").substringBefore(':'),
+            episode = episode,
+            requireSkipIntroEnabled = false,
+            imdbId = imdbFromContent,
+            imdbSeason = season,
+            imdbEpisode = episode,
+        )
+        else -> SkipIntroRepository.getSkipIntervals(
+            imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") },
+            season = season,
+            episode = episode,
+            requireSkipIntroEnabled = false,
+        )
     }
 }
 
@@ -1061,6 +1163,7 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
         try {
             PlayerStreamsRepository.loadSources(
                 type = type,
+                parentMetaId = parentMetaId,
                 videoId = currentVideoId,
                 season = season,
                 episode = episode,

@@ -3,6 +3,7 @@ package com.nuvio.app.features.player
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Forward30
@@ -41,7 +43,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Replay
@@ -76,6 +77,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import com.nuvio.app.features.player.seekpreview.rememberSeekPreviewFilmstripGesture
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -150,8 +152,6 @@ internal fun PlayerControlsShell(
     speedPickerVisible: Boolean = false,
     onSpeedSelected: (Float) -> Unit = {},
     onSpeedPickerDismiss: () -> Unit = {},
-    nightModeEnabled: Boolean = false,
-    onNightModeClick: (() -> Unit)? = null,
     onSubtitleClick: (() -> Unit)? = null,
     onAudioClick: (() -> Unit)? = null,
     onVideoSettingsClick: (() -> Unit)? = null,
@@ -174,6 +174,7 @@ internal fun PlayerControlsShell(
     onOpenInExternalPlayer: (() -> Unit)? = null,
     onSubmitIntroClick: (() -> Unit)? = null,
     onSwitchEngineClick: (() -> Unit)? = null,
+    onCustomizeToolbarClick: (() -> Unit)? = null,
     onStreamInfoClick: () -> Unit = {},
     parentalWarnings: List<ParentalWarning> = emptyList(),
     showParentalGuide: Boolean = false,
@@ -318,12 +319,13 @@ internal fun PlayerControlsShell(
                     partyActive = partyActive,
                     onSwitchEngineClick = onSwitchEngineClick,
                     onDiscTitlesClick = onDiscTitlesClick,
+                    onCustomizeToolbarClick = onCustomizeToolbarClick,
                     onBack = onBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
                         .windowInsetsPadding(playerToolbarTopInsets(metrics))
-                        .padding(horizontal = metrics.horizontalPadding),
+                        .padding(horizontal = playerControlsHorizontalPadding(metrics)),
                 )
             } else {
                 if (showPlaybackControls) {
@@ -339,10 +341,11 @@ internal fun PlayerControlsShell(
                         isPortraitPlayback = isPortraitPlayback,
                         onPictureInPictureClick = onPictureInPictureClick,
                         onDiscTitlesClick = onDiscTitlesClick,
+                        onCustomizeToolbarClick = onCustomizeToolbarClick,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .windowInsetsPadding(playerToolbarTopInsets(metrics))
-                            .padding(horizontal = metrics.horizontalPadding),
+                            .padding(horizontal = playerControlsHorizontalPadding(metrics)),
                     )
                 }
                 ParentalGuideOverlay(
@@ -350,13 +353,21 @@ internal fun PlayerControlsShell(
                     isVisible = showParentalGuide,
                     onAnimationComplete = onParentalGuideAnimationComplete,
                     contentPadding = PaddingValues(
-                        horizontal = metrics.horizontalPadding + playerTextCutoutPadding(metrics),
+                        horizontal = playerControlsHorizontalPadding(metrics),
                         vertical = metrics.verticalPadding,
                     ),
                     modifier = Modifier.align(Alignment.TopStart),
                 )
             }
 
+            // The middle buttons fade away while you drag the bar (the preview
+            // pictures sit where they are).
+            var barTouched by remember { mutableStateOf(false) }
+            val scrubFadeAlpha by animateFloatAsState(
+                targetValue = if (barTouched && seekPreview != null) 0f else 1f,
+                animationSpec = tween(150),
+                label = "scrubFadeAlpha",
+            )
             if (showPlaybackControls) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (useLegacyLayout) LocalLayoutDirection.current else LayoutDirection.Ltr,
@@ -381,7 +392,8 @@ internal fun PlayerControlsShell(
                         },
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(bottom = centerBottomPadding),
+                            .padding(bottom = centerBottomPadding)
+                            .graphicsLayer { alpha = scrubFadeAlpha },
                     )
                 }
             }
@@ -401,8 +413,6 @@ internal fun PlayerControlsShell(
                     speedPickerVisible = speedPickerVisible,
                     onSpeedSelected = onSpeedSelected,
                     onSpeedPickerDismiss = onSpeedPickerDismiss,
-                    nightModeEnabled = nightModeEnabled,
-                    onNightModeClick = onNightModeClick,
                     onSubtitleClick = onSubtitleClick,
                     onAudioClick = onAudioClick,
                     onSourcesClick = onSourcesClick,
@@ -418,7 +428,7 @@ internal fun PlayerControlsShell(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .windowInsetsPadding(playerTimelineBottomInsets(metrics))
-                        .padding(horizontal = metrics.horizontalPadding),
+                        .padding(horizontal = playerControlsHorizontalPadding(metrics)),
                 )
             }
             if (showPlaybackControls && !useLegacyLayout) {
@@ -428,27 +438,29 @@ internal fun PlayerControlsShell(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .windowInsetsPadding(playerTimelineBottomInsets(metrics))
-                        .padding(horizontal = metrics.horizontalPadding),
+                        .padding(horizontal = playerControlsHorizontalPadding(metrics)),
                 ) {
                     if (!hideDetails) {
-                        PlayerTimelineDetails(
-                            modifier = Modifier.padding(horizontal = playerTextCutoutPadding(metrics)),
-                            title = title,
-                            titleLogo = titleLogo,
-                            showTitleLogo = showTitleLogo,
-                            seasonNumber = seasonNumber,
-                            episodeNumber = episodeNumber,
-                            episodeTitle = episodeTitle,
-                            releaseInfo = releaseInfo,
-                            metrics = metrics,
-                            badges = badges,
-                            animeEnhancement = playbackSnapshot.animeEnhancement,
-                        )
+                        // The title/logo fades out while you drag, so the preview
+                        // pictures aren't on top of it. Space is kept, so the bar doesn't move.
+                        Box(Modifier.graphicsLayer { alpha = scrubFadeAlpha }) {
+                            PlayerTimelineDetails(
+                                title = title,
+                                titleLogo = titleLogo,
+                                showTitleLogo = showTitleLogo,
+                                seasonNumber = seasonNumber,
+                                episodeNumber = episodeNumber,
+                                episodeTitle = episodeTitle,
+                                releaseInfo = releaseInfo,
+                                metrics = metrics,
+                                badges = badges,
+                                animeEnhancement = playbackSnapshot.animeEnhancement,
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = playerTextCutoutPadding(metrics))
                             .playerEndTimeAnchor(),
                         verticalAlignment = Alignment.Bottom,
                     ) {
@@ -482,7 +494,10 @@ internal fun PlayerControlsShell(
                             onScrubFinished(it)
                         },
                         seekPreview = seekPreview,
-                        onTouchChange = onTimelineTouchChange,
+                        onTouchChange = { touched ->
+                            barTouched = touched
+                            onTimelineTouchChange(touched)
+                        },
                         chapters = chapters,
                     )
                     PlayerControlActions(
@@ -502,8 +517,6 @@ internal fun PlayerControlsShell(
                         speedPickerVisible = speedPickerVisible,
                         onSpeedSelected = onSpeedSelected,
                         onSpeedPickerDismiss = onSpeedPickerDismiss,
-                        nightModeEnabled = nightModeEnabled,
-                        onNightModeClick = onNightModeClick,
                         onResizeModeClick = onResizeModeClick,
                         onVideoSettingsClick = onVideoSettingsClick,
                         onOpenInExternalPlayer = onOpenInExternalPlayer,
@@ -555,6 +568,7 @@ private fun PlayerHeader(
     partyActive: Boolean,
     onSwitchEngineClick: (() -> Unit)? = null,
     onDiscTitlesClick: (() -> Unit)? = null,
+    onCustomizeToolbarClick: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -767,11 +781,22 @@ private fun PlayerHeader(
                                 LegacyTopButton.VIDEO_SETTINGS -> {
                                     if (onVideoSettingsClick != null) {
                                         PlayerHeaderIconButton(
-                                            icon = Icons.Rounded.Build,
+                                            icon = Icons.Rounded.Tune,
                                             contentDescription = stringResource(Res.string.player_action_video_settings),
                                             buttonSize = metrics.headerIconSize + 16.dp,
                                             iconSize = metrics.headerIconSize,
                                             onClick = onVideoSettingsClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.CUSTOMIZE_BUTTONS -> {
+                                    if (onCustomizeToolbarClick != null && !isLocked) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Build,
+                                            contentDescription = stringResource(Res.string.settings_playback_toolbar_layout),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onCustomizeToolbarClick,
                                         )
                                     }
                                 }
@@ -944,10 +969,19 @@ internal fun PlayPauseControlButton(
 
     Box(
         modifier = Modifier
-            .playerLiquidGlass(
-                shape = CircleShape,
-                refractionHeight = 10.dp,
-                refractionAmount = 14.dp,
+            .then(
+                if (isBuffering && LocalPlayerControlGlassEnabled.current) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(PlayerGlassFallback, CircleShape)
+                        .border(0.75.dp, PlayerGlassRim, CircleShape)
+                } else {
+                    Modifier.playerLiquidGlass(
+                        shape = CircleShape,
+                        refractionHeight = 10.dp,
+                        refractionAmount = 14.dp,
+                    )
+                },
             )
             .clickable(onClick = onClick)
             .padding(metrics.playButtonPadding),
@@ -987,8 +1021,6 @@ private fun ProgressControls(
     speedPickerVisible: Boolean = false,
     onSpeedSelected: (Float) -> Unit = {},
     onSpeedPickerDismiss: () -> Unit = {},
-    nightModeEnabled: Boolean = false,
-    onNightModeClick: (() -> Unit)? = null,
     onSubtitleClick: (() -> Unit)? = null,
     onAudioClick: (() -> Unit)? = null,
     onSourcesClick: (() -> Unit)? = null,
@@ -1131,17 +1163,6 @@ private fun ProgressControls(
                                             )
                                         }
                                     }
-                                    LegacyBottomButton.NIGHT_MODE -> {
-                                        if (onNightModeClick != null) {
-                                            PlayerActionPillButton(
-                                                label = stringResource(
-                                                    if (nightModeEnabled) Res.string.player_night_mode_on else Res.string.player_night_mode_off,
-                                                ),
-                                                icon = Icons.Rounded.NightsStay,
-                                                onClick = onNightModeClick,
-                                            )
-                                        }
-                                    }
                                     LegacyBottomButton.SOURCES -> {
                                         if (onSourcesClick != null) {
                                             PlayerActionPillButton(
@@ -1265,9 +1286,15 @@ internal fun PlayerSeekBar(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isDragged by interactionSource.collectIsDraggedAsState()
-    ReportTimelineTouch(durationMs > 0L && (isPressed || isDragged), onTouchChange)
+    val isInteracting = durationMs > 0L && (isPressed || isDragged)
+    ReportTimelineTouch(isInteracting, onTouchChange)
+    val filmstrip = rememberSeekPreviewFilmstripGesture(
+        controller = seekPreview,
+        enabled = durationMs > 0L,
+        isInteracting = isInteracting,
+    )
     Column(modifier = modifier) {
-        Box {
+        Box(filmstrip.modifier) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1297,9 +1324,10 @@ internal fun PlayerSeekBar(
             }
             SeekPreviewOverlay(
                 controller = seekPreview,
-                active = durationMs > 0L && (isPressed || isDragged),
+                active = isInteracting,
                 positionMs = displayedPositionMs.coerceIn(0L, seekDurationMs),
                 durationMs = durationMs,
+                strip = filmstrip.isOpen,
                 modifier = Modifier.matchParentSize(),
             )
         }

@@ -5,7 +5,6 @@ enum class LegacyBottomButton(val storageId: String) {
     SPEED("speed"),
     SUBTITLES("subtitles"),
     AUDIO("audio"),
-    NIGHT_MODE("night_mode"),
     SOURCES("sources"),
     CHAPTERS("chapters"),
     EPISODES("episodes"),
@@ -24,6 +23,7 @@ enum class LegacyTopButton(val storageId: String) {
     RATE("rate"),
     PLAYBACK_INFO("playback_info"),
     VIDEO_SETTINGS("video_settings"),
+    CUSTOMIZE_BUTTONS("customize_buttons"),
     LOCK("lock"),
 }
 
