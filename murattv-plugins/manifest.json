@@ -1,34 +1,14 @@
 {
   "name": "MuratTv Türk Kaynakları",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "MuratTv",
-  "description": "Cloudstream (.cs3) Türk eklentilerinden çevrilen Nuvio kaynakları (MuratTv + NuvioTR).",
+  "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film & dizi kaynakları (15 sağlayıcı).",
   "scrapers": [
-    {
-      "id": "dizist",
-      "name": "Dizist",
-      "description": "Dizist: Türkçe altyazılı/dublaj yabancı diziler (pichive HLS).",
-      "version": "1.0.0",
-      "author": "MuratTv",
-      "supportedTypes": [
-        "tv"
-      ],
-      "filename": "providers/dizist.js",
-      "enabled": true,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=dizist.live&sz=128",
-      "contentLanguage": [
-        "tr"
-      ]
-    },
     {
       "id": "fullhdfilm",
       "name": "FullHDFilm",
       "description": "FullHDFilm (fullhdfilmizlebox): Türkçe dublaj/altyazılı filmler (videoseyred, hdload HLS).",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"
@@ -48,7 +28,7 @@
       "id": "hdfilmcehennemi2",
       "name": "HDFilmCehennemi2",
       "description": "HDFilmCehennemi2: Türkçe dublaj/altyazılı film ve diziler (vidload, vidmoly HLS).",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie",
@@ -66,10 +46,30 @@
       ]
     },
     {
+      "id": "filmekseni",
+      "name": "FilmEkseni",
+      "description": "FilmEkseni: Türkçe dublaj/altyazılı filmler (Laravel API + eksenload HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/filmekseni.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=filmekseni.pro&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
       "id": "roketdizi",
       "name": "RoketDizi",
       "description": "RoketDizi: yabancı/yerli dizi ve filmler (pichive HLS, AES + iş kanıtı imzası).",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie",
@@ -87,10 +87,30 @@
       ]
     },
     {
+      "id": "dizist",
+      "name": "Dizist",
+      "description": "Dizist: Türkçe altyazılı/dublaj yabancı diziler (pichive HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/dizist.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=dizist.live&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
       "id": "ultrafilmizle",
       "name": "UltraFilmizle",
-      "description": "UltraFilmizle: yeni çıkan yerli/yabancı filmler (hotstream/bePlayer HLS, AES).",
-      "version": "1.0.0",
+      "description": "UltraFilmizle (hdultrafilm): yeni çıkan yerli/yabancı filmler (hotstream bePlayer HLS, AES).",
+      "version": "2.0.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"
@@ -101,7 +121,191 @@
         "m3u8",
         "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=ultraiz.net&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=hdultrafilm.com&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "diziyou",
+      "name": "DiziYou",
+      "description": "DiziYou: Türkçe dublaj & altyazılı 1080p yabancı diziler (doğrudan HLS + TR/EN altyazı).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/diziyou.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=diziyou.love&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "dizilla",
+      "name": "Dizilla",
+      "description": "Dizilla: 1080p Türkçe dublaj & altyazılı yabancı diziler (pichive HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/dizilla.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=dizilla.so&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "selcukflix",
+      "name": "SelcukFlix",
+      "description": "SelcukFlix: 1080p Türkçe dublaj & altyazılı film ve diziler (PBKDF2/AES + pichive HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/selcukflix.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=selcukflix.app&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "dizibal",
+      "name": "DiziBal",
+      "description": "DiziBal: hızlı film ve dizi arşivi (Pilavyer HLS + Türkçe altyazı).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dizibal.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=dizibal.org&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "ddizibox",
+      "name": "DiziBox",
+      "description": "DiziBox (ddizibox): hızlı film ve yabancı dizi arşivi (Pilavyer HLS + altyazı).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/ddizibox.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=ddizibox.live&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "diziizle",
+      "name": "DiziIzle",
+      "description": "DiziIzle (diziizle3): hızlı yabancı dizi arşivi (Pilavyer HLS + altyazı).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/diziizle.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=diziizle3.biz&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "filmmodu",
+      "name": "FilmModu",
+      "description": "FilmModu (filmmodu2): hızlı 1080p Türkçe dublaj/altyazılı filmler (Pilavyer HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/filmmodu.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=filmmodu2.live&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "setfilmizle",
+      "name": "SetFilmİzle",
+      "description": "SetFilmİzle: Türkçe dublaj & altyazılı 1080p film ve diziler (SetPlay HLS + altyazı).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/setfilmizle.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=setfilmizle.ltd&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "fullhdfilmizlesene",
+      "name": "FullHDFilmizlesene",
+      "description": "FullHDFilmizlesene: Türkçe dublaj & altyazılı 1080p filmler (RapidVid/FirePlayer HLS).",
+      "version": "2.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/fullhdfilmizlesene.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=fullhdfilmizlesene.now&sz=128",
       "contentLanguage": [
         "tr"
       ]

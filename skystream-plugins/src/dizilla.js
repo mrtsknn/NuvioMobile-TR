@@ -1,6 +1,6 @@
 /* Dizilla: Next.js sitesi. Kartlar aria-label="Ad, Yıl, IMDb …"; bölümler JSON-LD (TVSeries.containsSeason);
  * bölüm sayfasında RSC verisinde "sources":[{langLabel, name, src: pichive iframe}] bulunur. */
-var DEFAULT_DOMAIN = 'https://dizilla.la';
+var DEFAULT_DOMAIN = 'https://dizilla.so';
 
 function cards(doc, base) {
   var out = [], seen = {};

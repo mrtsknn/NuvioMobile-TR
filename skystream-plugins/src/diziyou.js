@@ -1,6 +1,6 @@
 /* DiziYou: WordPress. Bölüm sayfasında iframe#diziyouPlayer → /player/<id>.html;
  * akış storage.<alan>/episodes/<id>/play.m3u8 (altyazılı), <id>_tr (Türkçe dublaj), altyazılar subtitles/<id>/{tr,en}.vtt. */
-var DEFAULT_DOMAIN = 'https://www.diziyou.one';
+var DEFAULT_DOMAIN = 'https://www.diziyou.love';
 
 function seriesCards(doc) {
   var out = [], seen = {};

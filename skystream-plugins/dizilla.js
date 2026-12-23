@@ -317,11 +317,11 @@ async function seqMap(items, fn) {
   return out;
 }
 
-/** domains.json'dan güncel alan adı. */
+/** domains.json'dan güncel alan adı (MuratTv domains.json → yedek fallback). */
 async function domainFor(key, fallback) {
   if (typeof manifest !== 'undefined' && manifest && manifest.baseUrl) return String(manifest.baseUrl).replace(/\/+$/, '');
   try {
-    var d = await getJson('https://raw.githubusercontent.com/manitux-app/cs-plugins/main/domains.json');
+    var d = await getJson('https://raw.githubusercontent.com/mrtsknn/NuvioMobile-TR/tr/murattv-plugins/domains.json');
     if (d && d[key]) return String(d[key]).replace(/\/+$/, '');
   } catch (e) {}
   return fallback;
@@ -329,7 +329,7 @@ async function domainFor(key, fallback) {
 
 /* Dizilla: Next.js sitesi. Kartlar aria-label="Ad, Yıl, IMDb …"; bölümler JSON-LD (TVSeries.containsSeason);
  * bölüm sayfasında RSC verisinde "sources":[{langLabel, name, src: pichive iframe}] bulunur. */
-var DEFAULT_DOMAIN = 'https://dizilla.la';
+var DEFAULT_DOMAIN = 'https://dizilla.so';
 
 function cards(doc, base) {
   var out = [], seen = {};
