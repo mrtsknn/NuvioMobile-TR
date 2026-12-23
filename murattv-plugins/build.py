@@ -28,6 +28,13 @@ PROVIDERS = [
     "filmmodu",
     "setfilmizle",
     "fullhdfilmizlesene",
+    "dizipal",
+    "dizisol",
+    "hdfilmizle",
+    "jetfilmizle",
+    "siyahfilm",
+    "lovefilm",
+    "animecix",
 ]
 
 scrapers = []
@@ -76,13 +83,13 @@ if errors:
 
 manifest = {
     "name": "MuratTv Türk Kaynakları",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "MuratTv",
-    "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film & dizi kaynakları (15 sağlayıcı).",
+    "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (22 sağlayıcı).",
     "scrapers": scrapers,
 }
 with open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
     json.dump(manifest, f, ensure_ascii=False, indent=2)
     f.write("\n")
 
-print(f"\nBuilt {len(scrapers)} providers + manifest.json (v2.0.0) cleanly.")
+print(f"\nBuilt {len(scrapers)} providers + manifest.json (v{manifest['version']}) cleanly.")

@@ -1,6 +1,6 @@
-# MuratTv Türk Kaynakları v2.0 (Nuvio biçimi)
+# MuratTv Türk Kaynakları v2.1 (Nuvio biçimi)
 
-Çökme korumalı, dinamik alan adlı, tamamen cihazda (QuickJS / Hermes) çalışan MuratTv Türkçe film ve dizi kaynakları.
+Çökme korumalı, dinamik alan adlı, tamamen cihazda (QuickJS / Hermes) çalışan MuratTv Türkçe film, dizi ve anime kaynakları.
 Yalnızca `fetch` ve (gereken kaynaklarda) `CryptoJS` kullanır; sıfır dış paket bağımlılığı vardır.
 
 Depo adresi:
@@ -17,22 +17,29 @@ https://raw.githubusercontent.com/mrtsknn/NuvioMobile-TR/tr/murattv-plugins/mani
 - **Çıktı doğrulama (`sanitizeStreams`):** Geçersiz/boş/HTML/YouTube adresleri ayıklanır, yalnızca gerçek medya bağlantıları döner.
 - **Derleme denetimi (`python build.py`):** `src/_core.js` + `src/<id>.js` → `providers/<id>.js` üretilir ve her dosya `node --check` ile sözdizimi doğrulamasından geçer.
 
-## Sağlayıcılar (15 / 15 Telefonda Doğrulandı)
+## Sağlayıcılar (22 / 22 Telefonda Doğrulandı)
 
 | Kaynak | Tür | Oynatıcı |
 | --- | --- | --- |
-| FullHDFilm | Film | Laravel API + videoseyred / hdload (HLS) |
-| HDFilmCehennemi2 | Film, dizi | Laravel API + vidload / vidmoly (HLS) |
-| FilmEkseni | Film | Laravel API + eksenload (HLS) |
-| RoketDizi | Film, dizi | PBKDF2/AES + pichive (HLS) |
-| Dizist | Dizi | pichive (HLS) |
+| FullHDFilm | Film | Laravel API + videoseyred / hdload (HLS + altyazı) |
+| HDFilmCehennemi2 | Film, dizi | Laravel API + vidload / vidmoly (HLS + altyazı) |
+| FilmEkseni | Film | Laravel API + eksenload (HLS + altyazı) |
+| RoketDizi | Film, dizi | PBKDF2/AES + pichive (HLS + altyazı) |
+| Dizist | Dizi | pichive (HLS + altyazı) |
 | UltraFilmizle | Film | `hdultrafilm.com` + hotstream bePlayer AES (HLS) |
 | DiziYou | Dizi | Doğrudan 1080p HLS + otomatik TR Dublaj + VTT |
-| Dizilla | Dizi | Next.js JSON-LD + pichive (HLS) |
-| SelcukFlix | Film, dizi | Next.js + PBKDF2/AES + pichive (HLS) |
+| Dizilla | Dizi | Next.js JSON-LD + pichive (HLS + altyazı) |
+| SelcukFlix | Film, dizi | Next.js + PBKDF2/AES + pichive (HLS + altyazı) |
 | DiziBal | Film, dizi | `/ara/oneri` + Pilavyer (HLS) |
 | DiziBox | Film, dizi | `/ara/oneri` + Pilavyer (HLS) |
 | DiziIzle | Dizi | `/ara/oneri` + Pilavyer (HLS) |
 | FilmModu | Film | `filmmodu2.live` + Pilavyer (HLS) |
-| SetFilmİzle | Film, dizi | `stf_live_search` + SetPlay XOR (HLS) |
-| FullHDFilmizlesene | Film | `scx` ROT13/Base64 + RapidVid `_p8` / FirePlayer (HLS) |
+| SetFilmİzle | Film, dizi | `stf_live_search` + SetPlay XOR (HLS + altyazı) |
+| FullHDFilmizlesene | Film | `scx` ROT13/Base64 + RapidVid `_p8` / FirePlayer (HLS + altyazı) |
+| DiziPal | Film, dizi | `/ara` + `embed.php` JSON (HLS) |
+| DiziSol | Film, dizi | Doğrudan TMDB API + CDN / pichive (HLS + TR/EN altyazı) |
+| HDFilmIzle | Film, dizi | `hdfilmizle.best` `/ajax/videosrc` çift sesli (HLS + TR/EN altyazı) |
+| JetFilmIzle | Film | `jetfilmizle2.biz` + Pilavyer (HLS) |
+| SiyahFilm | Film | `siyahfilmizle.vip` + Videoseyred / Vidmoly (HLS + altyazı) |
+| LoveFilm | Film | `lovefilmizle.net` + Videoseyred / Vidmoly (HLS + altyazı) |
+| AnimeciX | Anime (dizi) | `animecix.tv` API + Tau Video (1080p/720p MP4) |
