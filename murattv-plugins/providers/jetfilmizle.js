@@ -1,4 +1,4 @@
-// @provider {"id":"jetfilmizle", "name":"JetFilmIzle", "types":["movie"], "domain":"jetfilmizle2.biz", "version":"2.1.0", "description":"JetFilmIzle: hızlı 1080p Türkçe dublaj & altyazılı filmler (Pilavyer HLS)."}
+// @provider {"id":"jetfilmizle", "name":"JetFilmIzle", "types":["movie"], "domain":"jetfilmizle.ink", "version":"2.2.0", "description":"JetFilmIzle: hızlı 1080p Türkçe dublaj & altyazılı filmler (Pilavyer HLS)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -698,7 +698,7 @@ var getStreams = safeProvider("JetFilmIzle", function (id, mediaType) {
   if (mediaType === "tv" || mediaType === "series") return [];
   var base, info;
   return Promise.all([
-    resolveDomain("jetfilmizle", null, "https://jetfilmizle2.biz"),
+    resolveDomain("jetfilmizle", null, "https://jetfilmizle.ink"),
     titlesFor(id, mediaType),
   ]).then(function (arr) {
     base = arr[0]; info = arr[1];

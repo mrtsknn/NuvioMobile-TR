@@ -1,4 +1,4 @@
-// @provider {"id":"selcukflix", "name":"SelcukFlix", "types":["movie","tv"], "domain":"selcukflix.app", "version":"2.0.0", "description":"SelcukFlix: 1080p Türkçe dublaj & altyazılı film ve diziler (PBKDF2/AES + pichive HLS)."}
+// @provider {"id":"selcukflix", "name":"SelcukFlix", "types":["movie","tv"], "domain":"selcukflix.app", "version":"2.1.0", "description":"SelcukFlix: 1080p Türkçe dublaj & altyazılı film ve diziler (PBKDF2/AES + pichive HLS)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -709,12 +709,34 @@ var getStreams = safeProvider("SelcukFlix", function (id, mediaType, season, epi
     titlesFor(id, mediaType),
   ]).then(function (arr) {
     base = arr[0]; info = arr[1];
-    return findByTitles(info, function (q) { return selcukSearch(base, tv, q); });
-  }).then(function (hit) {
-    if (!hit) return null;
-    base = originOf(hit.url) || base;
-    pageUrl = tv ? hit.url.replace(/\/+$/, "") + "/sezon-" + season + "/bolum-" + episode : hit.url;
-    return req(pageUrl, { referer: base + "/" });
+    if (!tv) {
+      // /kesfet?s= film araması yapmıyor; doğrudan /film/<slug>/izle denenir (önce özgün ad)
+      var slugs = [];
+      info.titles.slice().reverse().concat(info.titles).forEach(function (t) {
+        var sl = slugify(t);
+        if (sl && slugs.indexOf(sl) < 0) slugs.push(sl);
+      });
+      return slugs.slice(0, 3).reduce(function (p, sl) {
+        return p.then(function (found) {
+          if (found) return found;
+          var u = base + "/film/" + sl + "/izle";
+          return reqFull(u, { referer: base + "/" }).then(function (r) {
+            if (!r.ok || !r.text) return null;
+            var ttl = decode(first(/<title>([^<]*)/, r.text) || "").replace(/\s*[–—|].*$/, "").trim();
+            if (!ttl || !pick([{ title: ttl }], info)) return null;
+            pageUrl = r.url || u;
+            base = originOf(pageUrl) || base;
+            return r.text;
+          }, function () { return null; });
+        });
+      }, Promise.resolve(null));
+    }
+    return findByTitles(info, function (q) { return selcukSearch(base, tv, q); }).then(function (hit) {
+      if (!hit) return null;
+      base = originOf(hit.url) || base;
+      pageUrl = hit.url.replace(/\/+$/, "") + "/sezon-" + season + "/bolum-" + episode;
+      return req(pageUrl, { referer: base + "/" });
+    });
   }).then(function (html) {
     if (!html) return [];
     var t = html.replace(/\\"/g, '"').replace(/\\\//g, "/");

@@ -1,4 +1,4 @@
-// @provider {"id":"dizibal", "name":"DiziBal", "types":["movie","tv"], "domain":"dizibal.org", "version":"2.0.0", "description":"DiziBal: hızlı film ve dizi arşivi (Pilavyer HLS + Türkçe altyazı)."}
+// @provider {"id":"dizibal", "name":"DiziBal", "types":["movie","tv"], "domain":"dizibal.icu", "version":"2.1.0", "description":"DiziBal: hızlı film ve dizi arşivi (Pilavyer HLS + Türkçe altyazı)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -676,6 +676,6 @@ function laravelPlayers(provider, base, pageUrl, info) {
 }
 
 /* === DiziBal === */
-var getStreams = pilavyerProvider("DiziBal", "dizibal", "kalgara", "https://dizibal.org");
+var getStreams = pilavyerProvider("DiziBal", "dizibal", "kalgara", "https://dizibal.icu");
 
 module.exports = { getStreams: getStreams };

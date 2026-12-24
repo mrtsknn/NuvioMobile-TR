@@ -35,6 +35,8 @@ PROVIDERS = [
     "siyahfilm",
     "lovefilm",
     "animecix",
+    "webdramaturkey",
+    "yesilcamtv",
 ]
 
 scrapers = []
@@ -83,9 +85,9 @@ if errors:
 
 manifest = {
     "name": "MuratTv Türk Kaynakları",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "author": "MuratTv",
-    "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (22 sağlayıcı).",
+    "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (24 sağlayıcı).",
     "scrapers": scrapers,
 }
 with open(os.path.join(ROOT, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:

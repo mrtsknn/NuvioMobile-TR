@@ -1,8 +1,8 @@
 {
   "name": "MuratTv Türk Kaynakları",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "MuratTv",
-  "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (22 sağlayıcı).",
+  "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (24 sağlayıcı).",
   "scrapers": [
     {
       "id": "fullhdfilm",
@@ -170,7 +170,7 @@
       "id": "selcukflix",
       "name": "SelcukFlix",
       "description": "SelcukFlix: 1080p Türkçe dublaj & altyazılı film ve diziler (PBKDF2/AES + pichive HLS).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie",
@@ -191,7 +191,7 @@
       "id": "dizibal",
       "name": "DiziBal",
       "description": "DiziBal: hızlı film ve dizi arşivi (Pilavyer HLS + Türkçe altyazı).",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie",
@@ -203,7 +203,7 @@
         "m3u8",
         "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=dizibal.org&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=dizibal.icu&sz=128",
       "contentLanguage": [
         "tr"
       ]
@@ -314,7 +314,7 @@
       "id": "dizipal",
       "name": "DiziPal",
       "description": "DiziPal: Türkçe dublaj & altyazılı film ve diziler (doğrudan embed.php HLS).",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie",
@@ -326,7 +326,7 @@
         "m3u8",
         "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=dizipalorj4.live&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=dizipalorj5.live&sz=128",
       "contentLanguage": [
         "tr"
       ]
@@ -377,7 +377,7 @@
       "id": "jetfilmizle",
       "name": "JetFilmIzle",
       "description": "JetFilmIzle: hızlı 1080p Türkçe dublaj & altyazılı filmler (Pilavyer HLS).",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"
@@ -388,7 +388,7 @@
         "m3u8",
         "mp4"
       ],
-      "logo": "https://www.google.com/s2/favicons?domain=jetfilmizle2.biz&sz=128",
+      "logo": "https://www.google.com/s2/favicons?domain=jetfilmizle.ink&sz=128",
       "contentLanguage": [
         "tr"
       ]
@@ -449,6 +449,47 @@
         "mp4"
       ],
       "logo": "https://www.google.com/s2/favicons?domain=animecix.tv&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "webdramaturkey",
+      "name": "WebDramaTurkey",
+      "description": "WebDramaTurkey: Kore, Çin, Japon ve Asya dizileri/filmleri (WDT FirePlayer / Vidmoly HLS).",
+      "version": "2.2.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/webdramaturkey.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=webdramaturkey2.com&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "yesilcamtv",
+      "name": "YesilcamTV",
+      "description": "YesilcamTV: Türk sineması ve Yeşilçam klasikleri (Rumble / Vidmoly HLS).",
+      "version": "2.2.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/yesilcamtv.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=yesilcamtv.com.tr&sz=128",
       "contentLanguage": [
         "tr"
       ]

@@ -1,4 +1,4 @@
-# MuratTv Türk Kaynakları v2.1 (Nuvio biçimi)
+# MuratTv Türk Kaynakları v2.2 (Nuvio biçimi)
 
 Çökme korumalı, dinamik alan adlı, tamamen cihazda (QuickJS / Hermes) çalışan MuratTv Türkçe film, dizi ve anime kaynakları.
 Yalnızca `fetch` ve (gereken kaynaklarda) `CryptoJS` kullanır; sıfır dış paket bağımlılığı vardır.
@@ -17,7 +17,7 @@ https://raw.githubusercontent.com/mrtsknn/NuvioMobile-TR/tr/murattv-plugins/mani
 - **Çıktı doğrulama (`sanitizeStreams`):** Geçersiz/boş/HTML/YouTube adresleri ayıklanır, yalnızca gerçek medya bağlantıları döner.
 - **Derleme denetimi (`python build.py`):** `src/_core.js` + `src/<id>.js` → `providers/<id>.js` üretilir ve her dosya `node --check` ile sözdizimi doğrulamasından geçer.
 
-## Sağlayıcılar (22 / 22 Telefonda Doğrulandı)
+## Sağlayıcılar (24 / 24 Doğrulandı)
 
 | Kaynak | Tür | Oynatıcı |
 | --- | --- | --- |
@@ -43,3 +43,5 @@ https://raw.githubusercontent.com/mrtsknn/NuvioMobile-TR/tr/murattv-plugins/mani
 | SiyahFilm | Film | `siyahfilmizle.vip` + Videoseyred / Vidmoly (HLS + altyazı) |
 | LoveFilm | Film | `lovefilmizle.net` + Videoseyred / Vidmoly (HLS + altyazı) |
 | AnimeciX | Anime (dizi) | `animecix.tv` API + Tau Video (1080p/720p MP4) |
+| WebDramaTurkey | Film, dizi | `webdramaturkey2.com` + WDT FirePlayer / Vidmoly (HLS) |
+| YesilcamTV | Yerli film | `yesilcamtv.com.tr` + Rumble / Vidmoly (HLS) |

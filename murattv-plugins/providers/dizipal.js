@@ -1,4 +1,4 @@
-// @provider {"id":"dizipal", "name":"DiziPal", "types":["movie","tv"], "domain":"dizipalorj4.live", "version":"2.1.0", "description":"DiziPal: Türkçe dublaj & altyazılı film ve diziler (doğrudan embed.php HLS)."}
+// @provider {"id":"dizipal", "name":"DiziPal", "types":["movie","tv"], "domain":"dizipalorj5.live", "version":"2.2.0", "description":"DiziPal: Türkçe dublaj & altyazılı film ve diziler (doğrudan embed.php HLS)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -716,7 +716,7 @@ var getStreams = safeProvider("DiziPal", function (id, mediaType, season, episod
   if (tv && (!season || !episode)) return [];
   var base, info;
   return Promise.all([
-    resolveDomain("dizipal", "vista", "https://dizipalorj4.live"),
+    resolveDomain("dizipal", "vista", "https://dizipalorj5.live"),
     titlesFor(id, mediaType),
   ]).then(function (arr) {
     base = arr[0]; info = arr[1];
