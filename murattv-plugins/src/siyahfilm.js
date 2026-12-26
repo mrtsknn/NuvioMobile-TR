@@ -1,4 +1,4 @@
-// @provider {"id":"siyahfilm", "name":"SiyahFilm", "types":["movie"], "domain":"siyahfilmizle.vip", "version":"2.1.0", "description":"SiyahFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS)."}
+// @provider {"id":"siyahfilm", "name":"SiyahFilm", "types":["movie"], "domain":"siyahfilmizle.vip", "version":"2.1.1", "description":"SiyahFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS)."}
 
 function wpLitespeedMovie(provider, ownKey, izleKey, defaultDomain) {
   function extractEmbeds(html, pageUrl) {
@@ -24,7 +24,7 @@ function wpLitespeedMovie(provider, ownKey, izleKey, defaultDomain) {
         return reqFull(base + "/?s=" + encodeURIComponent(q), { referer: base + "/" }).then(function (r) {
           var actualBase = originOf(r.url) || base;
           var items = [], seen = {};
-          all(/<a[^>]+href="(https?:\/\/[^"?#]+-izle\/?)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
+          all(/<a[^>]+href="(https?:\/\/[^"?#]+-izle(?:-\d+)?\/?)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
             var u = m[1].replace(/\/\d+\/?$/, "/");
             if (seen[u] || /\/(?:tur|kategori|yil|etiket|oyuncu|page)\//i.test(u)) return;
             seen[u] = 1;

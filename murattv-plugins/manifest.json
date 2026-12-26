@@ -1,8 +1,8 @@
 {
   "name": "MuratTv Türk Kaynakları",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": "MuratTv",
-  "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (24 sağlayıcı).",
+  "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (27 sağlayıcı).",
   "scrapers": [
     {
       "id": "fullhdfilm",
@@ -397,7 +397,7 @@
       "id": "siyahfilm",
       "name": "SiyahFilm",
       "description": "SiyahFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS).",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"
@@ -417,7 +417,7 @@
       "id": "lovefilm",
       "name": "LoveFilm",
       "description": "LoveFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS).",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"
@@ -475,10 +475,70 @@
       ]
     },
     {
+      "id": "filmizlebaba",
+      "name": "FilmİzleBaba",
+      "description": "FilmİzleBaba: Türkçe film arşivi (Pilavyer HLS).",
+      "version": "1.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/filmizlebaba.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=filmizlebabam.live&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "ddizi",
+      "name": "DDizi",
+      "description": "DDizi: Türkçe dizi arşivi (Pilavyer HLS).",
+      "version": "1.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/ddizi.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=ddizici3.online&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
+      "id": "dizipalhub",
+      "name": "DiziPalHub",
+      "description": "DiziPalHub: Türkçe dizi arşivi (Pilavyer HLS).",
+      "version": "1.0.0",
+      "author": "MuratTv",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/dizipalhub.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "logo": "https://www.google.com/s2/favicons?domain=ddizipal2.fit&sz=128",
+      "contentLanguage": [
+        "tr"
+      ]
+    },
+    {
       "id": "yesilcamtv",
       "name": "YesilcamTV",
       "description": "YesilcamTV: Türk sineması ve Yeşilçam klasikleri (Rumble / Vidmoly HLS).",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "author": "MuratTv",
       "supportedTypes": [
         "movie"

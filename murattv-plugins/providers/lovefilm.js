@@ -1,4 +1,4 @@
-// @provider {"id":"lovefilm", "name":"LoveFilm", "types":["movie"], "domain":"lovefilmizle.net", "version":"2.1.0", "description":"LoveFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS)."}
+// @provider {"id":"lovefilm", "name":"LoveFilm", "types":["movie"], "domain":"lovefilmizle.net", "version":"2.1.1", "description":"LoveFilm: Türkçe dublaj & altyazılı 1080p filmler (Vidmoly + Videoseyred HLS)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -700,7 +700,7 @@ var getStreams = safeProvider("LoveFilm", function (id, mediaType) {
       return reqFull(base + "/?s=" + encodeURIComponent(q), { referer: base + "/" }).then(function (r) {
         var actualBase = originOf(r.url) || base;
         var items = [], seen = {};
-        all(/<a[^>]+href="(https?:\/\/[^"?#]+-izle\/?)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
+        all(/<a[^>]+href="(https?:\/\/[^"?#]+-izle(?:-\d+)?\/?)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
           var u = m[1].replace(/\/\d+\/?$/, "/");
           if (seen[u] || /\/(?:tur|kategori|yil|etiket|oyuncu|page)\//i.test(u)) return;
           seen[u] = 1;

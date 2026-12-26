@@ -1,4 +1,4 @@
-// @provider {"id":"yesilcamtv", "name":"YesilcamTV", "types":["movie"], "domain":"yesilcamtv.com.tr", "version":"2.2.0", "description":"YesilcamTV: Türk sineması ve Yeşilçam klasikleri (Rumble / Vidmoly HLS)."}
+// @provider {"id":"yesilcamtv", "name":"YesilcamTV", "types":["movie"], "domain":"yesilcamtv.com.tr", "version":"2.2.1", "description":"YesilcamTV: Türk sineması ve Yeşilçam klasikleri (Rumble / Vidmoly HLS)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -714,6 +714,9 @@ var getStreams = safeProvider("YesilcamTV", function (id, mediaType) {
     return req(pageUrl, { referer: base + "/" });
   }).then(function (html) {
     if (!html) return [];
+    // Aynı adlı filmlerde arama sonucu yılı içermeyebilir.
+    var year = first(/Yapım Yılı:\s*<\/span>\s*<a[^>]*>\s*((?:19|20)\d{2})\s*<\/a>/i, html);
+    if (year && info.year && Number(year) !== info.year) return [];
     var frames = [], seen = {};
     all(/<iframe[^>]+(?:data-src|src)="([^"]+)"/gi, html).forEach(function (m) {
       var u = abs(pageUrl, m[1]);
