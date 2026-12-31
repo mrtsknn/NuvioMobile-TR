@@ -88,7 +88,7 @@ if errors:
 
 manifest = {
     "name": "MuratTv Türk Kaynakları",
-    "version": "2.3.0",
+    "version": "2.3.1",
     "author": "MuratTv",
     "description": "Çökme korumalı, dinamik alan adlı MuratTv Türkçe film, dizi ve anime kaynakları (27 sağlayıcı).",
     "scrapers": scrapers,

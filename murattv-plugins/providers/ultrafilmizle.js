@@ -1,4 +1,4 @@
-// @provider {"id":"ultrafilmizle", "name":"UltraFilmizle", "types":["movie"], "domain":"hdultrafilm.com", "version":"2.0.0", "description":"UltraFilmizle (hdultrafilm): yeni çıkan yerli/yabancı filmler (hotstream bePlayer HLS, AES)."}
+// @provider {"id":"ultrafilmizle", "name":"UltraFilmizle", "types":["movie"], "domain":"hdultrafilm.com", "version":"2.0.1", "description":"UltraFilmizle (hdultrafilm): yeni çıkan yerli/yabancı filmler (hotstream bePlayer HLS, AES)."}
 /*
  * MuratTv Türk Kaynakları v2.0 — Çökme Korumalı Ortak Çekirdek (_core.js)
  * - Her eklenti safeProvider() ile sarılır: senkron/asenkron tüm hatalar yakalanır, 22 sn genel zaman aşımı.
@@ -694,7 +694,8 @@ function ultraSearch(base, q) {
   return reqFull(base + "/?s=" + encodeURIComponent(q), { referer: base + "/" }).then(function (r) {
     var actualBase = originOf(r.url) || base;
     var items = [], seen = {};
-    all(/<a[^>]+href="(https?:\/\/[^"]+\/filmizle\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
+    // Film yolu değişebiliyor (/filmizle/… iken /4kfilm/… oldu): "/bölüm/film-adı/" biçimindeki her bağlantı aday, ada göre seçilir
+    all(/<a[^>]+href="(https?:\/\/[^"\/]+\/(?!page\/|tag\/|etiket\/|category\/|kategori\/|author\/|wp-)[^"\/?#]+\/[^"\/?#]+\/?)"[^>]*>([\s\S]*?)<\/a>/gi, r.text).forEach(function (m) {
       var u = abs(actualBase, m[1]);
       if (!u || seen[u]) return;
       seen[u] = 1;

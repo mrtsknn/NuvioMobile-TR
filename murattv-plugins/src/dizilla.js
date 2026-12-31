@@ -1,4 +1,4 @@
-// @provider {"id":"dizilla", "name":"Dizilla", "types":["tv"], "domain":"dizilla.so", "version":"2.0.0", "description":"Dizilla: 1080p Türkçe dublaj & altyazılı yabancı diziler (pichive HLS)."}
+// @provider {"id":"dizilla", "name":"Dizilla", "types":["tv"], "domain":"dizilla.so", "version":"2.0.1", "description":"Dizilla: 1080p Türkçe dublaj & altyazılı yabancı diziler (pichive HLS)."}
 
 function dizillaSearch(base, q) {
   return reqFull(base + "/ara?q=" + encodeURIComponent(q), { referer: base + "/" }).then(function (r) {
@@ -37,9 +37,9 @@ var getStreams = safeProvider("Dizilla", function (id, mediaType, season, episod
     return req(hit.url, { referer: base + "/" });
   }).then(function (sh) {
     if (!sh) return null;
-    // JSON-LD TVSeries içindeki bölüm listesi
-    var re = new RegExp('"url"\\s*:\\s*"(https?:\\/\\/[^"]*-' + season + '-sezon-' + episode + '-bolum[^"]*)"', "i");
-    epUrl = first(re, sh);
+    // Bölüm listesi sayfadaki JSON'da: "url":"/breaking-bad-1-sezon-1-bolum-c02" (tırnaklar kaçışlı, adres kısa ya da tam)
+    var re = new RegExp('"url"\\s*:\\s*"([^"]*-' + season + '-sezon-' + episode + '-bolum[^"]*)"', "i");
+    epUrl = abs(base, first(re, sh.replace(/\\"/g, '"').replace(/\\\//g, "/")));
     if (!epUrl) {
       var re2 = new RegExp('href="([^"]*-' + season + '-sezon-' + episode + '-bolum[^"]*)"', "i");
       var rel = first(re2, sh);
